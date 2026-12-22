@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>BAHTIYAR STORE</title>
 
-<!-- Firebase Compat SDK -->
+<!-- Firebase Compat SDK (App, Auth, Realtime Database) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
 <style>
@@ -25,6 +26,14 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding-bottom: 78px; overflow-x: hidden; }
 
+  #toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: #0c4a6e; color: #fff; border: 1px solid var(--neon);
+    padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    z-index: 2000; display: none; box-shadow: 0 0 20px rgba(0,242,255,0.35);
+    max-width: 90%; text-align: center;
+  }
+
   #loginScreen {
     position: fixed; inset: 0; background: radial-gradient(circle at top, #10203a, #070b14 70%);
     z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
@@ -36,12 +45,13 @@
   .login-box h1 { color: var(--neon); font-size: 24px; margin-bottom: 6px; letter-spacing: 0.5px; }
   .login-box p { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
   .bonus-badge {
-    display: inline-block; background: rgba(245,158,11,0.15); border: 1px solid var(--gold);
-    color: var(--gold); padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-bottom: 20px;
+    display: inline-block; background: rgba(0,242,255,0.12); border: 1px solid var(--neon);
+    color: var(--neon); padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-bottom: 20px;
   }
   .google-btn {
     width: 100%; background: #fff; color: #111; border: none; border-radius: 12px; padding: 13px 16px;
     font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
   }
   .google-btn:active { transform: scale(0.98); }
 
@@ -49,15 +59,15 @@
     position: sticky; top: 0; z-index: 100; background: rgba(7,11,20,0.92); backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
   }
-  .brand { font-size: 18px; font-weight: 800; color: var(--neon); display: flex; align-items: center; gap: 6px; }
-  .top-right { display: flex; align-items: center; gap: 8px; }
+  .brand { font-size: 17px; font-weight: 800; color: var(--neon); display: flex; align-items: center; gap: 6px; }
+  .top-right { display: flex; align-items: center; gap: 6px; }
   .coin-pill {
     background: rgba(245,158,11,0.15); border: 1px solid var(--gold); color: var(--gold);
     padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
   }
   .icon-btn {
     background: var(--card2); border: 1px solid var(--border); color: var(--text);
-    padding: 6px 10px; border-radius: 10px; font-size: 13px; cursor: pointer;
+    padding: 6px 9px; border-radius: 10px; font-size: 13px; cursor: pointer;
   }
   .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; box-shadow: 0 0 8px var(--green); }
 
@@ -80,6 +90,7 @@
   .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #111; }
   .btn-danger { background: var(--danger); }
   .btn-outline { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+  .btn-sm { width: auto; padding: 5px 10px; font-size: 11px; }
 
   .cat-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 6px;
@@ -90,11 +101,13 @@
   .cat-name { font-size: 12px; font-weight: 600; }
 
   .ad-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
-  .ad-card.admin-ad { border-color: var(--gold); box-shadow: 0 0 12px rgba(245,158,11,0.12); }
-  .ad-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .ad-author { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+  .ad-card.vip-ad { border: 2px solid var(--gold); box-shadow: 0 0 18px rgba(245,158,11,0.22); background: linear-gradient(180deg, rgba(245,158,11,0.08), var(--card)); }
+  .ad-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 6px; }
+  .ad-author { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; flex-wrap: wrap; }
   .admin-tag { background: rgba(245,158,11,0.2); color: var(--gold); border: 1px solid var(--gold); border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 800; }
-  .ad-badge { background: rgba(0,242,255,0.12); color: var(--neon); border-radius: 8px; padding: 2px 8px; font-size: 11px; }
+  .ad-badge { background: rgba(0,242,255,0.12); color: var(--neon); border-radius: 8px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+  .ad-meta { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .ad-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.08); }
   .ad-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
   .ad-desc { font-size: 13px; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
   .ad-price { color: var(--gold); font-weight: 800; font-size: 14px; margin-bottom: 8px; }
@@ -104,7 +117,6 @@
     background: var(--card2); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px;
     padding: 4px 8px; font-size: 13px; color: var(--text); cursor: pointer;
   }
-  .sticker-btn:active { transform: scale(1.1); }
   .comments-box { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; margin-top: 6px; }
   .comment-item { font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
   .comment-item b { color: var(--neon); }
@@ -117,19 +129,37 @@
 
   .chat-box {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    height: 55vh; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+    height: 50vh; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
   }
-  .msg { max-width: 82%; padding: 8px 11px; border-radius: 12px; font-size: 13px; line-height: 1.35; }
+  .msg { max-width: 84%; padding: 8px 11px; border-radius: 12px; font-size: 13px; line-height: 1.35; }
   .msg.other { background: var(--card2); align-self: flex-start; border: 1px solid rgba(255,255,255,0.06); }
   .msg.me { background: #0c4a6e; align-self: flex-end; border: 1px solid var(--neon); }
   .msg.admin { background: rgba(245,158,11,0.18); border: 1px solid var(--gold); align-self: flex-start; }
-  .msg-sender { font-size: 10px; color: var(--neon); font-weight: 700; margin-bottom: 2px; }
+  .msg-sender { font-size: 10px; color: var(--neon); font-weight: 700; margin-bottom: 2px; display: flex; justify-content: space-between; gap: 8px; }
+  .msg-time { color: var(--muted); font-weight: 400; font-size: 9px; }
+
+  .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px 0; }
+  .wheel-pointer { font-size: 28px; color: var(--gold); margin-bottom: -18px; z-index: 5; filter: drop-shadow(0 0 6px #000); }
+  .wheel-circle {
+    width: 240px; height: 240px; border-radius: 50%; border: 5px solid var(--gold);
+    background: conic-gradient(
+      #0284c7 0deg 60deg,
+      #10b981 60deg 120deg,
+      #f59e0b 120deg 180deg,
+      #6366f1 180deg 240deg,
+      #ec4899 240deg 300deg,
+      #14b8a6 300deg 360deg
+    );
+    position: relative; transition: transform 3.8s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    box-shadow: 0 0 28px rgba(245,158,11,0.3);
+  }
+  .wheel-label {
+    position: absolute; top: 50%; left: 50%; font-weight: 900; font-size: 16px; color: #fff;
+    text-shadow: 0 1px 4px #000; transform-origin: 0 0;
+  }
 
   .avatar-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 14px; }
-  .avatar-img {
-    width: 86px; height: 86px; border-radius: 50%; object-fit: cover;
-    border: 2px solid var(--neon); background: var(--card2);
-  }
+  .avatar-img { width: 86px; height: 86px; border-radius: 50%; object-fit: cover; border: 2px solid var(--neon); background: var(--card2); }
   .field { margin-bottom: 10px; }
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 
@@ -145,38 +175,54 @@
   .nav-item.active { color: var(--neon); }
 
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 500;
-    display: none; align-items: center; justify-content: center; padding: 16px;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 500;
+    display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .modal-bg.open { display: flex; }
   .modal {
     background: var(--card); border: 1px solid var(--neon); border-radius: 16px;
-    width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; padding: 16px;
+    width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; padding: 16px;
   }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .close-btn { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
-  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .stat-box { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
-  .stat-box b { font-size: 20px; color: var(--neon); display: block; }
-  .stat-box span { font-size: 11px; color: var(--muted); }
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .stat-box { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; text-align: center; }
+  .stat-box b { font-size: 18px; color: var(--neon); display: block; }
+  .stat-box span { font-size: 10px; color: var(--muted); }
   .divider { border-top: 1px solid rgba(255,255,255,0.08); margin: 12px 0; }
+  .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .admin-tab {
+    flex: 1; min-width: 72px; background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 6px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .admin-tab.active { background: var(--neon); color: #000; border-color: var(--neon); }
+  .admin-sec { display: none; }
+  .admin-sec.active { display: block; }
+  .list-item {
+    background: var(--card2); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px;
+    padding: 9px 10px; margin-bottom: 7px; font-size: 12px;
+  }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .status-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .status-wait { background: rgba(245,158,11,0.2); color: var(--gold); }
+  .status-done { background: rgba(16,185,129,0.2); color: var(--green); }
 </style>
 </head>
 <body>
 
-<!-- GOOGLE / PLAY LOGIN SCREEN -->
+<div id="toast"></div>
+
+<!-- GOOGLE SIGN-IN SCREEN -->
 <div id="loginScreen">
   <div class="login-box">
     <h1>⚡ BAHTIYAR STORE</h1>
-    <p>Online (Firebase) • 2 telefonda hem şol bir wagtyň özünde işleýär</p>
-    <div class="bonus-badge">🎁 Başda girene 20 Jeton (20 TMT) mugt!</div>
-    <div class="field" style="text-align:left;">
-      <label>Google / Play hasabyň ady</label>
-      <input type="text" id="loginName" placeholder="Adyňyzy ýazyň..." value="Bahtiyar">
-    </div>
+    <p>Online (Firebase) • Real-time söwda we habarlaşmak</p>
+    <div class="bonus-badge">🎡 Çark aýlap günde 3 gezek 5–20 Jeton gazan!</div>
     <button class="google-btn" onclick="loginWithGoogle()">
-      <span style="font-size:18px;">G</span> Play Google bilen gir
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Google bilen dowam et
     </button>
+    <p id="loginErr" style="color:var(--danger); font-size:12px; margin-top:12px; min-height:16px;"></p>
   </div>
 </div>
 
@@ -184,13 +230,21 @@
 <header>
   <div class="brand"><span class="sync-dot" title="Online Firebase"></span> BAHTIYAR STORE</div>
   <div class="top-right">
-    <div class="coin-pill" id="coinDisplay">🪙 20 Jeton</div>
+    <div class="coin-pill" id="coinDisplay">🪙 0 Jeton</div>
     <button class="icon-btn" onclick="openAdminModal()" title="Admin Panel">🛡️</button>
   </div>
 </header>
 
 <!-- PAGE 1: BAŞ SAHYPA -->
 <div id="page-home" class="page active">
+  <div class="card" style="background:linear-gradient(135deg,#0c2240,#0f172a); border-color:var(--gold); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+    <div>
+      <div style="font-weight:800; color:var(--gold); font-size:14px;">🎡 Bagt Çarky (Günde 3 gezek)</div>
+      <div style="font-size:12px; color:var(--muted);">5–20 Jeton aralygy mugt gazan!</div>
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="switchTab('wheel', document.getElementById('navWheel'))">Aýla</button>
+  </div>
+
   <h2 class="sec-title">🎮 PUBG Mobile UC</h2>
   <div class="grid-2">
     <div class="card price-card">
@@ -231,42 +285,43 @@
 
   <h2 class="sec-title">📂 Oýun we Hasap Kategoriýalary</h2>
   <div class="grid-3">
-    <div class="cat-card" onclick="openCategory('PUBG Mobile')">
-      <div class="cat-icon">🔫</div>
-      <div class="cat-name">PUBG Mobile</div>
-    </div>
-    <div class="cat-card" onclick="openCategory('PUBG Lite')">
-      <div class="cat-icon">🎯</div>
-      <div class="cat-name">Lite hasaplar</div>
-    </div>
-    <div class="cat-card" onclick="openCategory('Clash of Clans')">
-      <div class="cat-icon">⚔️</div>
-      <div class="cat-name">Clash of Clans</div>
-    </div>
-    <div class="cat-card" onclick="openCategory('TikTok')">
-      <div class="cat-icon">🎵</div>
-      <div class="cat-name">TikTok</div>
-    </div>
-    <div class="cat-card" onclick="openCategory('YouTube')">
-      <div class="cat-icon">▶️</div>
-      <div class="cat-name">YouTube</div>
-    </div>
-    <div class="cat-card" onclick="openCategory('Instagram')">
-      <div class="cat-icon">📸</div>
-      <div class="cat-name">Instagram</div>
-    </div>
+    <div class="cat-card" onclick="openCategory('PUBG Mobile')"><div class="cat-icon">🔫</div><div class="cat-name">PUBG Mobile</div></div>
+    <div class="cat-card" onclick="openCategory('PUBG Lite')"><div class="cat-icon">🎯</div><div class="cat-name">Lite hasaplar</div></div>
+    <div class="cat-card" onclick="openCategory('Clash of Clans')"><div class="cat-icon">⚔️</div><div class="cat-name">Clash of Clans</div></div>
+    <div class="cat-card" onclick="openCategory('TikTok')"><div class="cat-icon">🎵</div><div class="cat-name">TikTok</div></div>
+    <div class="cat-card" onclick="openCategory('YouTube')"><div class="cat-icon">▶️</div><div class="cat-name">YouTube</div></div>
+    <div class="cat-card" onclick="openCategory('Instagram')"><div class="cat-icon">📸</div><div class="cat-name">Instagram</div></div>
   </div>
 
   <h2 class="sec-title" style="justify-content:space-between;">
     <span>📢 Online Reklamalar</span>
-    <button class="btn btn-gold" style="width:auto; padding:6px 10px;" onclick="openPostAdModal()">+ Reklama (10 Jeton)</button>
+    <button class="btn btn-gold btn-sm" onclick="openPostAdModal()">+ Reklama (10 Jeton)</button>
   </h2>
   <div id="homeAdsFeed">
     <p style="color:var(--muted); font-size:13px; text-align:center; padding:16px;">Firebase-den ýüklenýär...</p>
   </div>
 </div>
 
-<!-- PAGE 2: GÖZLEG -->
+<!-- PAGE 2: ÇARK -->
+<div id="page-wheel" class="page">
+  <h2 class="sec-title">🎡 Bagt Çarky (5 – 20 Jeton)</h2>
+  <div class="card wheel-wrap">
+    <div style="font-size:13px; color:var(--muted);">Şu günki galan mümkinçilik: <b id="spinsLeftTxt" style="color:var(--neon);">3 / 3</b></div>
+    <div class="wheel-pointer">▼</div>
+    <div class="wheel-circle" id="wheelEl">
+      <div class="wheel-label" style="transform: rotate(-60deg) translate(55px, -10px);">5</div>
+      <div class="wheel-label" style="transform: rotate(0deg) translate(58px, -10px);">8</div>
+      <div class="wheel-label" style="transform: rotate(60deg) translate(55px, -10px);">10</div>
+      <div class="wheel-label" style="transform: rotate(120deg) translate(55px, -10px);">12</div>
+      <div class="wheel-label" style="transform: rotate(180deg) translate(58px, -10px);">15</div>
+      <div class="wheel-label" style="transform: rotate(240deg) translate(55px, -10px);">20</div>
+    </div>
+    <button class="btn btn-gold" id="spinBtn" style="max-width:240px; font-size:14px; padding:12px;" onclick="spinWheel()">🎰 ÇARKY AÝLA</button>
+    <div id="wheelResult" style="font-size:14px; font-weight:700; color:var(--green); min-height:20px;"></div>
+  </div>
+</div>
+
+<!-- PAGE 3: GÖZLEG -->
 <div id="page-search" class="page">
   <h2 class="sec-title">🔍 Reklama we Hasap Gözle</h2>
   <div class="inline-form" style="margin-bottom:12px;">
@@ -275,62 +330,51 @@
   <div id="searchResults"></div>
 </div>
 
-<!-- PAGE 3: CHAT -->
+<!-- PAGE 4: CHAT -->
 <div id="page-chat" class="page">
   <h2 class="sec-title">💬 Umumy Online Chat</h2>
   <div class="chat-box" id="globalChatBox"></div>
   <div class="inline-form">
     <input type="text" id="chatInput" placeholder="Hat ýazyň..." onkeypress="if(event.key==='Enter')sendGlobalChat()">
-    <button class="btn" style="width:auto; padding:0 16px;" onclick="sendGlobalChat()">Ugrat</button>
+    <button class="btn btn-sm" style="padding:0 16px;" onclick="sendGlobalChat()">Ugrat</button>
   </div>
 </div>
 
-<!-- PAGE 4: PROFİL -->
+<!-- PAGE 5: PROFİL & ADMIN LIÇKA -->
 <div id="page-profile" class="page">
   <h2 class="sec-title">👤 Profilim</h2>
   <div class="card">
     <div class="avatar-wrap">
       <img id="profileAvatarImg" class="avatar-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='%23162033'/><text x='50%' y='56%' dominant-baseline='middle' text-anchor='middle' font-size='44' fill='%2300f2ff'>👤</text></svg>">
-      <label class="btn btn-outline" style="width:auto; padding:6px 12px; cursor:pointer;">
-        📷 Surat saýla
-        <input type="file" accept="image/*" style="display:none;" onchange="changeAvatar(event)">
-      </label>
+      <div id="profEmail" style="font-size:12px; color:var(--muted);"></div>
     </div>
-    <div class="field">
-      <label>Adyňyz</label>
-      <input type="text" id="profName">
-    </div>
-    <div class="field">
-      <label>Username (@user)</label>
-      <input type="text" id="profUser">
-    </div>
-    <div class="field">
-      <label>Bio</label>
-      <textarea id="profBio" rows="2" placeholder="Özüňiz barada..."></textarea>
-    </div>
+    <div class="field"><label>Adyňyz</label><input type="text" id="profName"></div>
+    <div class="field"><label>Username (@user)</label><input type="text" id="profUser"></div>
+    <div class="field"><label>Bio</label><textarea id="profBio" rows="2" placeholder="Özüňiz barada..."></textarea></div>
     <button class="btn btn-green" onclick="saveProfile()">💾 Profili ýatda sakla</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="logoutGoogle()">🚪 Hasapdan çyk</button>
   </div>
 
-  <h2 class="sec-title">📩 Admin bilen habarlaşmak</h2>
+  <h2 class="sec-title">📩 Admin bilen şahsy liçka</h2>
   <div class="card">
-    <div class="chat-box" style="height:180px;" id="userAdminChatBox"></div>
+    <div class="chat-box" style="height:200px;" id="userAdminChatBox"></div>
     <div class="inline-form">
       <input type="text" id="userAdminInput" placeholder="Admine hat ýazyň..." onkeypress="if(event.key==='Enter')sendToAdmin()">
-      <button class="btn btn-gold" style="width:auto; padding:0 14px;" onclick="sendToAdmin()">Ugrat</button>
+      <button class="btn btn-gold btn-sm" style="padding:0 14px;" onclick="sendToAdmin()">Ugrat</button>
     </div>
   </div>
 </div>
 
 <!-- BOTTOM NAV -->
 <nav class="bottom-nav">
-  <button class="nav-item active" onclick="switchTab('home', this)"><span class="ico">🏠</span>Baş sahypa</button>
+  <button class="nav-item active" onclick="switchTab('home', this)"><span class="ico">🏠</span>Baş</button>
+  <button class="nav-item" id="navWheel" onclick="switchTab('wheel', this)"><span class="ico">🎡</span>Çark</button>
   <button class="nav-item" onclick="switchTab('search', this)"><span class="ico">🔍</span>Gözleg</button>
-  <button class="nav-item" onclick="openPostAdModal()"><span class="ico">➕</span>Reklama</button>
   <button class="nav-item" onclick="switchTab('chat', this)"><span class="ico">💬</span>Chat</button>
-  <button class="nav-item" onclick="switchTab('profile', this)"><span class="ico">👤</span>Profilim</button>
+  <button class="nav-item" onclick="switchTab('profile', this)"><span class="ico">👤</span>Profil</button>
 </nav>
 
-<!-- MODAL: CATEGORY ACCOUNTS -->
+<!-- MODAL: CATEGORY -->
 <div class="modal-bg" id="catModal">
   <div class="modal">
     <div class="modal-head">
@@ -341,11 +385,11 @@
   </div>
 </div>
 
-<!-- MODAL: POST AD (USER - 10 JETON) -->
+<!-- MODAL: POST AD (USER - 10 JETON, 24 SAGAT) -->
 <div class="modal-bg" id="postAdModal">
   <div class="modal">
     <div class="modal-head">
-      <h3>📢 Täze reklama (10 Jeton)</h3>
+      <h3>📢 Reklama goý (10 Jeton • 1 gün)</h3>
       <button class="close-btn" onclick="closeModal('postAdModal')">✕</button>
     </div>
     <div class="field">
@@ -362,8 +406,13 @@
     </div>
     <div class="field"><label>Sözbaşy</label><input type="text" id="adTitle" placeholder="Mysal: Lite Level 40 • 25 skin"></div>
     <div class="field"><label>Bahasy (TMT)</label><input type="text" id="adPrice" placeholder="Mysal: 160 TMT"></div>
-    <div class="field"><label>Düşündiriş</label><textarea id="adDesc" rows="3" placeholder="Hasap ýa-da reklama barada giňişleýin..."></textarea></div>
-    <button class="btn btn-gold" onclick="submitAd()">10 Jeton bilen paýlaş (Online)</button>
+    <div class="field"><label>Düşündiriş</label><textarea id="adDesc" rows="3" placeholder="Hasap barada giňişleýin..."></textarea></div>
+    <div class="field">
+      <label>Surat goş (hökmany däl)</label>
+      <input type="file" id="adImgInput" accept="image/*" onchange="previewAdImage(event, 'adImgPreview', 'user')">
+      <img id="adImgPreview" class="ad-img" style="display:none; margin-top:8px;">
+    </div>
+    <button class="btn btn-gold" onclick="submitAd()">10 Jeton bilen paýlaş (24 sagat)</button>
   </div>
 </div>
 
@@ -377,46 +426,80 @@
     <div id="adminLoginArea">
       <div class="field">
         <label>Admin Paroly</label>
-        <input type="password" id="adminPass" placeholder="Paroly ýazyň...">
+        <input type="password" id="adminPass" placeholder="Paroly ýazyň..." onkeypress="if(event.key==='Enter')checkAdminPass()">
       </div>
       <button class="btn" onclick="checkAdminPass()">Gir</button>
     </div>
+
     <div id="adminDashboard" style="display:none;">
       <div class="stat-row">
-        <div class="stat-box"><b id="statUsers">1</b><span>Online ulanyjy</span></div>
-        <div class="stat-box"><b id="statAds">0</b><span>Online reklama</span></div>
+        <div class="stat-box"><b id="statUsers">0</b><span>Ulanyjy</span></div>
+        <div class="stat-box"><b id="statAds">0</b><span>Reklama</span></div>
+        <div class="stat-box"><b id="statOrders">0</b><span>Sargyt</span></div>
       </div>
 
-      <button class="btn btn-gold" style="margin-bottom:12px;" onclick="setAdminCoins()">🪙 Özüme 9 999 999 Jeton ber</button>
-
-      <div class="divider"></div>
-      <h4 style="margin-bottom:8px; color:var(--gold);">📢 Admin tarapyndan reklama goý (Mugt)</h4>
-      <div class="field">
-        <select id="adminAdCat">
-          <option>PUBG Mobile</option>
-          <option>PUBG Lite</option>
-          <option>Clash of Clans</option>
-          <option>TikTok</option>
-          <option>YouTube</option>
-          <option>Instagram</option>
-          <option>VIP / Bildiriş</option>
-        </select>
+      <div class="admin-tabs">
+        <button class="admin-tab active" onclick="switchAdminTab('users', this)">👥 Ulanyjylar</button>
+        <button class="admin-tab" onclick="switchAdminTab('vip', this)">📌 VIP Reklama</button>
+        <button class="admin-tab" onclick="switchAdminTab('orders', this)">📦 Sargytlar</button>
+        <button class="admin-tab" onclick="switchAdminTab('dm', this)">💬 Liçka</button>
+        <button class="admin-tab" onclick="switchAdminTab('ads', this)">🗑️ Reklamalar</button>
       </div>
-      <div class="field"><input type="text" id="adminAdTitle" placeholder="Sözbaşy (mysal: Täze VPN aksiýa!)"></div>
-      <div class="field"><input type="text" id="adminAdPrice" placeholder="Bahasy (mysal: 50 TMT ýa-da Aksiýa)"></div>
-      <div class="field"><textarea id="adminAdDesc" rows="2" placeholder="Düşündiriş..."></textarea></div>
-      <button class="btn btn-green" onclick="submitAdminAd()">🛡️ Admin hökmünde paýlaş (Online)</button>
 
-      <div class="divider"></div>
-      <h4 style="margin-bottom:8px;">Online reklamalary dolandyr</h4>
-      <div id="adminAdsList" style="margin-bottom:12px;"></div>
+      <div id="adm-users" class="admin-sec active">
+        <p style="font-size:11px; color:var(--muted); margin-bottom:8px;">Islendik ulanyja jeton/bonus goş ýa-da aýyr:</p>
+        <div id="adminUsersList"></div>
+      </div>
 
-      <div class="divider"></div>
-      <h4 style="margin-bottom:6px;">Ulanyjylar bilen hatlaşmak</h4>
-      <div class="chat-box" style="height:140px;" id="adminReplyChatBox"></div>
-      <div class="inline-form">
-        <input type="text" id="adminReplyInput" placeholder="Admin hökmünde jogap ýaz...">
-        <button class="btn btn-gold" style="width:auto; padding:0 12px;" onclick="sendAdminReply()">Jogap</button>
+      <div id="adm-vip" class="admin-sec">
+        <div class="field">
+          <label>Kategoriýa</label>
+          <select id="adminAdCat">
+            <option>VIP / Bildiriş</option>
+            <option>PUBG Mobile</option>
+            <option>PUBG Lite</option>
+            <option>Clash of Clans</option>
+            <option>TikTok</option>
+            <option>YouTube</option>
+            <option>Instagram</option>
+          </select>
+        </div>
+        <div class="field"><label>Sözbaşy</label><input type="text" id="adminAdTitle" placeholder="VIP reklama ady..."></div>
+        <div class="field"><label>Bahasy</label><input type="text" id="adminAdPrice" placeholder="Mysal: Aksiýa ýa-da 100 TMT"></div>
+        <div class="field"><label>Düşündiriş</label><textarea id="adminAdDesc" rows="2" placeholder="Düşündiriş..."></textarea></div>
+        <div class="field">
+          <label>VIP gutarýan senesi (islendik wagt):</label>
+          <input type="datetime-local" id="adminVipExpiry">
+        </div>
+        <div class="field">
+          <label>Surat goş (hökmany däl)</label>
+          <input type="file" id="adminAdImgInput" accept="image/*" onchange="previewAdImage(event, 'adminAdImgPreview', 'admin')">
+          <img id="adminAdImgPreview" class="ad-img" style="display:none; margin-top:8px;">
+        </div>
+        <button class="btn btn-gold" onclick="submitAdminVipAd()">📌 VIP Reklamany 1-nji ýerde paýlaş</button>
+      </div>
+
+      <div id="adm-orders" class="admin-sec">
+        <div id="adminOrdersList"></div>
+      </div>
+
+      <div id="adm-dm" class="admin-sec">
+        <div id="adminDmUsersList" style="margin-bottom:8px;"></div>
+        <div id="adminDmActiveWrap" style="display:none;">
+          <div class="row-between" style="margin-bottom:6px;">
+            <b id="adminDmTargetName" style="color:var(--neon); font-size:13px;"></b>
+            <button class="btn btn-outline btn-sm" onclick="closeAdminDm()">← Yza</button>
+          </div>
+          <div class="chat-box" style="height:180px;" id="adminDmBox"></div>
+          <div class="inline-form">
+            <input type="text" id="adminDmInput" placeholder="Jogap ýaz..." onkeypress="if(event.key==='Enter')sendAdminDm()">
+            <button class="btn btn-gold btn-sm" style="padding:0 12px;" onclick="sendAdminDm()">Ugrat</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="adm-ads" class="admin-sec">
+        <div id="adminAdsList"></div>
       </div>
     </div>
   </div>
@@ -426,79 +509,184 @@
   // FIREBASE CONFIG
   const firebaseConfig = {
     apiKey: "AIzaSyA6jXLF1leuZA2V547MowkmDSuNVuIpClY",
+    authDomain: "alma-oyun-f9566.firebaseapp.com",
     databaseURL: "https://alma-oyun-f9566-default-rtdb.firebaseio.com/"
   };
   firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
   const db = firebase.database();
 
   const adsRef = db.ref("bahtiyar_store/ads");
   const globalChatRef = db.ref("bahtiyar_store/globalChat");
-  const adminChatRef = db.ref("bahtiyar_store/adminChat");
+  const dmsRef = db.ref("bahtiyar_store/dms");
   const usersRef = db.ref("bahtiyar_store/users");
+  const ordersRef = db.ref("bahtiyar_store/orders");
 
   const STICKERS = ["👍","❤️","🤩","🙂","😊","😲","😎","🤑"];
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const WHEEL_PRIZES = [5, 8, 10, 12, 15, 20];
 
-  // Lokal profil we jeton ýady
-  let localUser = JSON.parse(localStorage.getItem("bahtiyar_fb_user")) || {
-    id: "u_" + Math.random().toString(36).substr(2, 9),
-    loggedIn: false,
-    coins: 20,
-    profile: { name: "Bahtiyar", user: "@Bahtiyar12", bio: "BAHTIYAR STORE müşderisi", avatar: "" }
-  };
-
+  let currentUser = null; // Google auth user
+  let myCoins = 0;
+  let allUsers = {};
   let onlineAds = [];
-  let onlineUsersCount = 1;
   let onlineGlobalChat = [];
-  let onlineAdminChat = [];
+  let allOrders = [];
+  let allDms = {};
+  let activeDmUserId = null;
+  let tempUserAdImg = "";
+  let tempAdminAdImg = "";
+  let isAdminLoggedIn = false;
+  let wheelDeg = 0;
+  let isSpinning = false;
+  let initialOrdersLoaded = false;
+  let initialChatLoaded = false;
 
-  function saveLocal() {
-    localStorage.setItem("bahtiyar_fb_user", JSON.stringify(localUser));
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.innerText = msg;
+    t.style.display = "block";
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 660; g.gain.value = 0.05;
+      o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 120);
+    } catch(e){}
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3500);
   }
 
+  function fmtTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2, "0");
+    return `${pad(d.getDate())}.${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  }
+
+  // GOOGLE SIGN-IN (Telefondaky Google hasaplaryny saýlap girmek)
   function loginWithGoogle() {
-    const nm = document.getElementById("loginName").value.trim() || "Bahtiyar";
-    if (!localUser.loggedIn) {
-      localUser.loggedIn = true;
-      localUser.profile.name = nm;
-      localUser.coins = 20;
-      saveLocal();
-    }
-    usersRef.child(localUser.id).set({ name: localUser.profile.name, ts: Date.now() });
-    document.getElementById("loginScreen").style.display = "none";
-    renderProfileAndCoins();
+    const errEl = document.getElementById("loginErr");
+    errEl.innerText = "";
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    auth.signInWithPopup(provider).catch(err => {
+      errEl.innerText = "Ýalňyşlyk: " + err.message;
+    });
   }
 
-  // Firebase Real-time diňleýjiler (2 telefonda şol wagt täzelenýär)
-  adsRef.on("value", snap => {
-    const data = snap.val();
-    if (!data) {
-      onlineAds = [];
-    } else {
-      onlineAds = Object.keys(data).map(k => ({ key: k, ...data[k] })).sort((a,b) => (b.ts || 0) - (a.ts || 0));
+  function logoutGoogle() {
+    auth.signOut().then(() => {
+      currentUser = null;
+      document.getElementById("loginScreen").style.display = "flex";
+    });
+  }
+
+  auth.onAuthStateChanged(user => {
+    if (!user) {
+      currentUser = null;
+      document.getElementById("loginScreen").style.display = "flex";
+      return;
     }
+    currentUser = user;
+    document.getElementById("loginScreen").style.display = "none";
+
+    // Täze ulanyjy bolsa başda 0 jeton bilen Firebase-e ýaz
+    usersRef.child(user.uid).once("value", snap => {
+      if (!snap.exists()) {
+        usersRef.child(user.uid).set({
+          name: user.displayName || "Ulanyjy",
+          email: user.email || "",
+          photo: user.photoURL || "",
+          user: "@" + (user.email ? user.email.split("@")[0] : "user"),
+          bio: "BAHTIYAR STORE müşderisi",
+          coins: 0,
+          spinDate: "",
+          spinsUsed: 0,
+          ts: Date.now()
+        });
+      }
+    });
+    renderProfileAndCoins();
+    renderUserDmChat();
+  });
+
+  // FIREBASE LISTENERS
+  usersRef.on("value", snap => {
+    allUsers = snap.val() || {};
+    if (currentUser && allUsers[currentUser.uid]) {
+      const me = allUsers[currentUser.uid];
+      myCoins = Number(me.coins || 0);
+      renderProfileAndCoins();
+      updateWheelUI();
+    }
+    renderAdminUsers();
+    updateStats();
+  });
+
+  adsRef.on("value", snap => {
+    const data = snap.val() || {};
+    const now = Date.now();
+    const arr = [];
+    Object.keys(data).forEach(k => {
+      const ad = { key: k, ...data[k] };
+      if (ad.expiresAt && now > ad.expiresAt) return;
+      arr.push(ad);
+    });
+    arr.sort((a, b) => {
+      if (!!a.isVip !== !!b.isVip) return a.isVip ? -1 : 1;
+      return (b.ts || 0) - (a.ts || 0);
+    });
+    onlineAds = arr;
     renderAds();
     renderSearch();
     renderAdminAds();
-  });
-
-  usersRef.on("value", snap => {
-    const data = snap.val();
-    onlineUsersCount = data ? Object.keys(data).length : 1;
-    const el = document.getElementById("statUsers");
-    if (el) el.innerText = onlineUsersCount;
+    updateStats();
   });
 
   globalChatRef.limitToLast(60).on("value", snap => {
     const data = snap.val();
-    onlineGlobalChat = data ? Object.values(data) : [];
-    renderChats();
+    const next = data ? Object.values(data) : [];
+    const myName = currentUser ? (allUsers[currentUser.uid]?.name || currentUser.displayName) : "";
+    if (initialChatLoaded && next.length > onlineGlobalChat.length) {
+      const last = next[next.length - 1];
+      if (last && last.sender !== myName) showToast(`💬 ${last.sender}: ${last.text}`);
+    }
+    onlineGlobalChat = next;
+    initialChatLoaded = true;
+    renderGlobalChat();
   });
 
-  adminChatRef.limitToLast(60).on("value", snap => {
-    const data = snap.val();
-    onlineAdminChat = data ? Object.values(data) : [];
-    renderChats();
+  ordersRef.on("value", snap => {
+    const data = snap.val() || {};
+    const next = Object.keys(data).map(k => ({ key: k, ...data[k] })).sort((a,b) => (b.ts || 0) - (a.ts || 0));
+    if (initialOrdersLoaded && next.length > allOrders.length && isAdminLoggedIn) {
+      showToast("📦 Täze sargyt geldi!");
+    }
+    allOrders = next;
+    initialOrdersLoaded = true;
+    renderAdminOrders();
+    updateStats();
   });
+
+  dmsRef.on("value", snap => {
+    allDms = snap.val() || {};
+    renderUserDmChat();
+    renderAdminDmUsers();
+    if (activeDmUserId) renderAdminDmBox();
+  });
+
+  function updateStats() {
+    document.getElementById("statUsers").innerText = Object.keys(allUsers).length;
+    document.getElementById("statAds").innerText = onlineAds.length;
+    document.getElementById("statOrders").innerText = allOrders.length;
+  }
 
   function switchTab(tab, el) {
     document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
@@ -506,14 +694,97 @@
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
     if (el) el.classList.add("active");
     if (tab === "search") renderSearch();
+    if (tab === "wheel") updateWheelUI();
+  }
+
+  function switchAdminTab(tab, el) {
+    document.querySelectorAll(".admin-sec").forEach(s => s.classList.remove("active"));
+    document.getElementById("adm-" + tab).classList.add("active");
+    document.querySelectorAll(".admin-tab").forEach(t => t.classList.remove("active"));
+    if (el) el.classList.add("active");
   }
 
   function openModal(id) { document.getElementById(id).classList.add("open"); }
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
-  function orderService(name) {
-    const msg = `Salam, men "${name}" sargyt etmek isleýärin!`;
-    window.open("https://t.me/share/url?url=&text=" + encodeURIComponent(msg), "_blank");
+  // ORDERS
+  function orderService(serviceName) {
+    if (!currentUser) return;
+    const myName = (allUsers[currentUser.uid]?.name) || currentUser.displayName || "Ulanyjy";
+    ordersRef.push({
+      userId: currentUser.uid,
+      userName: myName,
+      service: serviceName,
+      status: "Garaşylýar",
+      ts: Date.now()
+    });
+    showToast("✅ Sargyt kabul edildi! Admin ýakyn wagtda jogap berer.");
+  }
+
+  // WHEEL (5 - 20 Jeton, günde 3 gezek, Firebase-de saklanýar)
+  function updateWheelUI() {
+    if (!currentUser || !allUsers[currentUser.uid]) return;
+    const me = allUsers[currentUser.uid];
+    const used = (me.spinDate === todayStr()) ? Number(me.spinsUsed || 0) : 0;
+    const left = Math.max(0, 3 - used);
+    document.getElementById("spinsLeftTxt").innerText = `${left} / 3`;
+    document.getElementById("spinBtn").disabled = left <= 0;
+    document.getElementById("spinBtn").style.opacity = left <= 0 ? "0.5" : "1";
+  }
+
+  function spinWheel() {
+    if (!currentUser || isSpinning) return;
+    const me = allUsers[currentUser.uid] || {};
+    const used = (me.spinDate === todayStr()) ? Number(me.spinsUsed || 0) : 0;
+    if (used >= 3) {
+      showToast("Bu günki 3 mümkinçiligiňiz gutardy! Ertir ýene gelip bilersiňiz.");
+      return;
+    }
+    isSpinning = true;
+    const prizeIdx = Math.floor(Math.random() * WHEEL_PRIZES.length);
+    const prize = WHEEL_PRIZES[prizeIdx];
+    wheelDeg += 360 * 5 + (prizeIdx * 60 + 30);
+    document.getElementById("wheelEl").style.transform = `rotate(${wheelDeg}deg)`;
+    document.getElementById("wheelResult").innerText = "Aýlanýar...";
+
+    setTimeout(() => {
+      const ref = usersRef.child(currentUser.uid);
+      ref.transaction(u => {
+        if (!u) return u;
+        const curUsed = (u.spinDate === todayStr()) ? Number(u.spinsUsed || 0) : 0;
+        u.spinDate = todayStr();
+        u.spinsUsed = curUsed + 1;
+        u.coins = Number(u.coins || 0) + prize;
+        return u;
+      });
+      document.getElementById("wheelResult").innerText = `🎉 Gutlaýarys! +${prize} Jeton gazandyňyz!`;
+      showToast(`🎉 +${prize} Jeton gazandyňyz!`);
+      isSpinning = false;
+    }, 3900);
+  }
+
+  function previewAdImage(e, previewId, who) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxW = 520;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
+        document.getElementById(previewId).src = dataUrl;
+        document.getElementById(previewId).style.display = "block";
+        if (who === "user") tempUserAdImg = dataUrl;
+        else tempAdminAdImg = dataUrl;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
   }
 
   function renderAdCard(ad) {
@@ -523,17 +794,20 @@
       return `<button class="sticker-btn" onclick="reactAd('${ad.key}', '${s}')">${s}${cnt ? ' ' + cnt : ''}</button>`;
     }).join("");
 
-    const commentsObj = ad.comments || {};
-    const cmList = Object.values(commentsObj);
+    const cmList = Object.values(ad.comments || {});
     const cmHtml = cmList.map(c => `<div class="comment-item"><b>${c.user}:</b> ${c.text}</div>`).join("");
-    const adminBadge = ad.isAdmin ? `<span class="admin-tag">🛡️ ADMIN</span>` : "";
+    const vipBadge = ad.isVip ? `<span class="admin-tag">📌 VIP • 1-nji</span>` : "";
+    const imgHtml = ad.image ? `<img src="${ad.image}" class="ad-img">` : "";
+    const expTxt = ad.expiresAt ? ` • Möhleti: ${fmtTime(ad.expiresAt)}` : "";
 
     return `
-      <div class="ad-card ${ad.isAdmin ? 'admin-ad' : ''}">
+      <div class="ad-card ${ad.isVip ? 'vip-ad' : ''}">
         <div class="ad-head">
-          <div class="ad-author">👤 ${ad.author} ${adminBadge}</div>
+          <div class="ad-author">👤 ${ad.author} ${vipBadge}</div>
           <div class="ad-badge">${ad.category}</div>
         </div>
+        <div class="ad-meta">🕒 ${fmtTime(ad.ts)}${expTxt}</div>
+        ${imgHtml}
         <div class="ad-title">${ad.title}</div>
         <div class="ad-desc">${ad.desc}</div>
         <div class="ad-price">${ad.price}</div>
@@ -542,7 +816,7 @@
           ${cmHtml}
           <div class="inline-form">
             <input type="text" id="cm-${ad.key}" placeholder="Kommentariýa ýaz..." onkeypress="if(event.key==='Enter')addComment('${ad.key}')">
-            <button class="btn" style="width:auto; padding:0 12px;" onclick="addComment('${ad.key}')">Ugrat</button>
+            <button class="btn btn-sm" style="padding:0 12px;" onclick="addComment('${ad.key}')">Ugrat</button>
           </div>
         </div>
       </div>
@@ -550,41 +824,38 @@
   }
 
   function renderAds() {
-    const feed = document.getElementById("homeAdsFeed");
-    feed.innerHTML = onlineAds.length
+    document.getElementById("homeAdsFeed").innerHTML = onlineAds.length
       ? onlineAds.map(renderAdCard).join("")
-      : `<p style="color:var(--muted); font-size:13px; text-align:center; padding:12px;">Häzirlikçe reklama ýok. Ilkinji reklamany goýuň!</p>`;
+      : `<p style="color:var(--muted); font-size:13px; text-align:center; padding:12px;">Häzirlikçe reklama ýok.</p>`;
   }
 
   function reactAd(key, sticker) {
-    adsRef.child(key).child("reactions").child(sticker).transaction(curr => (curr || 0) + 1);
+    adsRef.child(key).child("reactions").child(sticker).transaction(c => (c || 0) + 1);
   }
 
   function addComment(key) {
+    if (!currentUser) return;
     const inp = document.getElementById("cm-" + key);
     const text = inp.value.trim();
     if (!text) return;
-    adsRef.child(key).child("comments").push({
-      user: localUser.profile.name,
-      text,
-      ts: Date.now()
-    });
+    const myName = allUsers[currentUser.uid]?.name || currentUser.displayName || "Ulanyjy";
+    adsRef.child(key).child("comments").push({ user: myName, text, ts: Date.now() });
     inp.value = "";
   }
 
   function openCategory(catName) {
     document.getElementById("catModalTitle").innerText = catName + " hasaplary";
     const list = onlineAds.filter(a => (a.category || "").toLowerCase().includes(catName.toLowerCase().split(" ")[0]));
-    const box = document.getElementById("catModalList");
-    box.innerHTML = list.length ? list.map(renderAdCard).join("") : `<p style="color:var(--muted);font-size:13px;">Bu bölümde häzirlikçe reklama ýok.</p>`;
+    document.getElementById("catModalList").innerHTML = list.length ? list.map(renderAdCard).join("") : `<p style="color:var(--muted);font-size:13px;">Bu bölümde reklama ýok.</p>`;
     openModal("catModal");
   }
 
   function openPostAdModal() { openModal("postAdModal"); }
 
   function submitAd() {
-    if (localUser.coins < 10) {
-      alert("Ýeterlik jeton ýok! Reklama goýmak üçin 10 jeton gerek.");
+    if (!currentUser) return;
+    if (myCoins < 10) {
+      alert("Ýeterlik jeton ýok! Reklama goýmak üçin 10 jeton gerek. Çark aýlap jeton gazanyň!");
       return;
     }
     const title = document.getElementById("adTitle").value.trim();
@@ -593,42 +864,54 @@
     const category = document.getElementById("adCategory").value;
     if (!title || !desc) { alert("Sözbaşy we düşündiriş ýazyň!"); return; }
 
-    localUser.coins -= 10;
-    saveLocal();
-    renderProfileAndCoins();
-
+    usersRef.child(currentUser.uid).child("coins").transaction(c => Math.max(0, Number(c || 0) - 10));
+    const myName = allUsers[currentUser.uid]?.name || currentUser.displayName || "Ulanyjy";
+    const now = Date.now();
     adsRef.push({
       category, title, price, desc,
-      author: localUser.profile.name,
-      isAdmin: false,
-      ts: Date.now()
+      image: tempUserAdImg || "",
+      author: myName,
+      isVip: false,
+      ts: now,
+      expiresAt: now + DAY_MS
     });
 
     document.getElementById("adTitle").value = "";
     document.getElementById("adPrice").value = "";
     document.getElementById("adDesc").value = "";
+    document.getElementById("adImgInput").value = "";
+    document.getElementById("adImgPreview").style.display = "none";
+    tempUserAdImg = "";
     closeModal("postAdModal");
-    alert("Reklamaňyz online paýlaşyldy! (-10 Jeton)");
+    showToast("✅ Reklamaňyz 24 sagatlyk paýlaşyldy! (-10 Jeton)");
   }
 
-  function submitAdminAd() {
+  function submitAdminVipAd() {
     const title = document.getElementById("adminAdTitle").value.trim();
-    const price = document.getElementById("adminAdPrice").value.trim() || "Admin Teklibi";
+    const price = document.getElementById("adminAdPrice").value.trim() || "VIP Teklip";
     const desc = document.getElementById("adminAdDesc").value.trim();
     const category = document.getElementById("adminAdCat").value;
+    const expVal = document.getElementById("adminVipExpiry").value;
     if (!title || !desc) { alert("Sözbaşy we düşündiriş ýazyň!"); return; }
 
+    const expiresAt = expVal ? new Date(expVal).getTime() : null;
     adsRef.push({
       category, title, price, desc,
+      image: tempAdminAdImg || "",
       author: "BAHTIYAR (Admin)",
-      isAdmin: true,
-      ts: Date.now()
+      isVip: true,
+      ts: Date.now(),
+      expiresAt
     });
 
     document.getElementById("adminAdTitle").value = "";
     document.getElementById("adminAdPrice").value = "";
     document.getElementById("adminAdDesc").value = "";
-    alert("Admin reklamasy ähli telefonlarda paýlaşyldy!");
+    document.getElementById("adminVipExpiry").value = "";
+    document.getElementById("adminAdImgInput").value = "";
+    document.getElementById("adminAdImgPreview").style.display = "none";
+    tempAdminAdImg = "";
+    showToast("📌 VIP Reklama 1-nji ýerde paýlaşyldy!");
   }
 
   function renderSearch() {
@@ -643,121 +926,213 @@
       : `<p style="color:var(--muted);font-size:13px;">Netije tapylmady.</p>`;
   }
 
-  function renderChats() {
+  function renderGlobalChat() {
     const gBox = document.getElementById("globalChatBox");
+    const myName = currentUser ? (allUsers[currentUser.uid]?.name || currentUser.displayName) : "";
     gBox.innerHTML = onlineGlobalChat.map(m =>
-      `<div class="msg ${m.type === 'admin' ? 'admin' : (m.sender === localUser.profile.name ? 'me' : 'other')}">
-        <div class="msg-sender">${m.sender}</div>${m.text}
+      `<div class="msg ${m.type === 'admin' ? 'admin' : (m.sender === myName ? 'me' : 'other')}">
+        <div class="msg-sender"><span>${m.sender}</span><span class="msg-time">${fmtTime(m.ts)}</span></div>
+        ${m.text}
       </div>`
     ).join("");
     gBox.scrollTop = gBox.scrollHeight;
-
-    const aHtml = onlineAdminChat.map(m =>
-      `<div class="msg ${m.type === 'admin' ? 'admin' : 'me'}">
-        <div class="msg-sender">${m.sender}</div>${m.text}
-      </div>`
-    ).join("");
-    const uBox = document.getElementById("userAdminChatBox");
-    const rBox = document.getElementById("adminReplyChatBox");
-    uBox.innerHTML = aHtml; uBox.scrollTop = uBox.scrollHeight;
-    rBox.innerHTML = aHtml; rBox.scrollTop = rBox.scrollHeight;
   }
 
   function sendGlobalChat() {
+    if (!currentUser) return;
     const inp = document.getElementById("chatInput");
     const t = inp.value.trim();
     if (!t) return;
-    globalChatRef.push({ sender: localUser.profile.name, text: t, type: "user", ts: Date.now() });
+    const myName = allUsers[currentUser.uid]?.name || currentUser.displayName || "Ulanyjy";
+    globalChatRef.push({ sender: myName, text: t, type: "user", ts: Date.now() });
     inp.value = "";
+  }
+
+  function renderUserDmChat() {
+    if (!currentUser) return;
+    const box = document.getElementById("userAdminChatBox");
+    const msgsObj = allDms[currentUser.uid] || {};
+    const list = Object.values(msgsObj).filter(m => typeof m === "object" && m.text);
+    box.innerHTML = list.map(m =>
+      `<div class="msg ${m.from === 'admin' ? 'admin' : 'me'}">
+        <div class="msg-sender"><span>${m.from === 'admin' ? '🛡️ Admin' : 'Men'}</span><span class="msg-time">${fmtTime(m.ts)}</span></div>
+        ${m.text}
+      </div>`
+    ).join("");
+    box.scrollTop = box.scrollHeight;
   }
 
   function sendToAdmin() {
+    if (!currentUser) return;
     const inp = document.getElementById("userAdminInput");
     const t = inp.value.trim();
     if (!t) return;
-    adminChatRef.push({ sender: localUser.profile.name, text: t, type: "user", ts: Date.now() });
+    const myName = allUsers[currentUser.uid]?.name || currentUser.displayName || "Ulanyjy";
+    dmsRef.child(currentUser.uid).push({ from: "user", name: myName, text: t, ts: Date.now() });
     inp.value = "";
+    showToast("📩 Hatyňyz Admine ugradyldy!");
   }
 
-  function sendAdminReply() {
-    const inp = document.getElementById("adminReplyInput");
+  function renderAdminDmUsers() {
+    const box = document.getElementById("adminDmUsersList");
+    if (activeDmUserId) { box.style.display = "none"; return; }
+    box.style.display = "block";
+    const uids = Object.keys(allDms);
+    if (!uids.length) {
+      box.innerHTML = `<p style="color:var(--muted); font-size:12px;">Häzirlikçe hat ýok.</p>`;
+      return;
+    }
+    box.innerHTML = uids.map(uid => {
+      const msgs = Object.values(allDms[uid] || {}).filter(m => typeof m === "object" && m.text);
+      const last = msgs[msgs.length - 1] || {};
+      const uName = (allUsers[uid] && allUsers[uid].name) || last.name || uid;
+      return `
+        <div class="list-item row-between" style="cursor:pointer;" onclick="openAdminDm('${uid}', '${uName.replace(/'/g,"")}')">
+          <div><b>👤 ${uName}</b><div style="color:var(--muted); font-size:11px;">${last.text || ''}</div></div>
+          <button class="btn btn-sm">Liçka gir →</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function openAdminDm(uid, name) {
+    activeDmUserId = uid;
+    document.getElementById("adminDmTargetName").innerText = "👤 " + name;
+    document.getElementById("adminDmUsersList").style.display = "none";
+    document.getElementById("adminDmActiveWrap").style.display = "block";
+    renderAdminDmBox();
+  }
+
+  function closeAdminDm() {
+    activeDmUserId = null;
+    document.getElementById("adminDmActiveWrap").style.display = "none";
+    renderAdminDmUsers();
+  }
+
+  function renderAdminDmBox() {
+    if (!activeDmUserId) return;
+    const box = document.getElementById("adminDmBox");
+    const msgs = Object.values(allDms[activeDmUserId] || {}).filter(m => typeof m === "object" && m.text);
+    box.innerHTML = msgs.map(m =>
+      `<div class="msg ${m.from === 'admin' ? 'me' : 'other'}">
+        <div class="msg-sender"><span>${m.from === 'admin' ? 'Admin' : (m.name || 'Ulanyjy')}</span><span class="msg-time">${fmtTime(m.ts)}</span></div>
+        ${m.text}
+      </div>`
+    ).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendAdminDm() {
+    if (!activeDmUserId) return;
+    const inp = document.getElementById("adminDmInput");
     const t = inp.value.trim();
     if (!t) return;
-    adminChatRef.push({ sender: "Admin", text: t, type: "admin", ts: Date.now() });
+    dmsRef.child(activeDmUserId).push({ from: "admin", name: "Admin", text: t, ts: Date.now() });
     inp.value = "";
-  }
-
-  function changeAvatar(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      localUser.profile.avatar = ev.target.result;
-      document.getElementById("profileAvatarImg").src = ev.target.result;
-      saveLocal();
-    };
-    reader.readAsDataURL(file);
   }
 
   function saveProfile() {
-    localUser.profile.name = document.getElementById("profName").value.trim() || "Bahtiyar";
-    localUser.profile.user = document.getElementById("profUser").value.trim() || "@user";
-    localUser.profile.bio = document.getElementById("profBio").value.trim();
-    saveLocal();
-    usersRef.child(localUser.id).set({ name: localUser.profile.name, ts: Date.now() });
-    renderProfileAndCoins();
-    alert("Profil ýatda saklandy!");
+    if (!currentUser) return;
+    const nm = document.getElementById("profName").value.trim() || currentUser.displayName || "Ulanyjy";
+    const us = document.getElementById("profUser").value.trim() || "@user";
+    const bio = document.getElementById("profBio").value.trim();
+    usersRef.child(currentUser.uid).update({ name: nm, user: us, bio: bio });
+    showToast("💾 Profil ýatda saklandy!");
   }
 
-  function openAdminModal() { openModal("adminModal"); renderAdminAds(); }
+  function renderProfileAndCoins() {
+    document.getElementById("coinDisplay").innerText = `🪙 ${myCoins} Jeton`;
+    if (!currentUser) return;
+    const me = allUsers[currentUser.uid] || {};
+    document.getElementById("profEmail").innerText = currentUser.email || "";
+    document.getElementById("profName").value = me.name || currentUser.displayName || "";
+    document.getElementById("profUser").value = me.user || "";
+    document.getElementById("profBio").value = me.bio || "";
+    if (me.photo || currentUser.photoURL) {
+      document.getElementById("profileAvatarImg").src = me.photo || currentUser.photoURL;
+    }
+  }
+
+  // ADMIN PANEL
+  function openAdminModal() { openModal("adminModal"); }
 
   function checkAdminPass() {
     if (document.getElementById("adminPass").value === "Halalalsat") {
+      isAdminLoggedIn = true;
       document.getElementById("adminLoginArea").style.display = "none";
       document.getElementById("adminDashboard").style.display = "block";
-      localUser.coins = 9999999;
-      saveLocal();
-      renderProfileAndCoins();
+      renderAdminUsers();
+      renderAdminOrders();
       renderAdminAds();
+      renderAdminDmUsers();
+      updateStats();
     } else {
       alert("Nädogry parol!");
     }
   }
 
-  function setAdminCoins() {
-    localUser.coins = 9999999;
-    saveLocal();
-    renderProfileAndCoins();
-    alert("Balansyňyz 9 999 999 Jeton edildi!");
+  function renderAdminUsers() {
+    const box = document.getElementById("adminUsersList");
+    const keys = Object.keys(allUsers);
+    box.innerHTML = keys.map(uid => {
+      const u = allUsers[uid];
+      return `
+        <div class="list-item">
+          <div class="row-between" style="margin-bottom:6px;">
+            <b>👤 ${u.name || uid}</b>
+            <span style="color:var(--gold); font-weight:700;">🪙 ${u.coins || 0}</span>
+          </div>
+          <div style="font-size:10px; color:var(--muted); margin-bottom:6px;">${u.email || ''}</div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <input type="number" id="amt-${uid}" value="10" style="width:72px; padding:5px;">
+            <button class="btn btn-green btn-sm" onclick="adjustCoins('${uid}', 1)">+ Goş</button>
+            <button class="btn btn-danger btn-sm" onclick="adjustCoins('${uid}', -1)">- Aýyr</button>
+          </div>
+        </div>
+      `;
+    }).join("");
   }
 
-  function renderAdminAds() {
-    document.getElementById("statUsers").innerText = onlineUsersCount;
-    document.getElementById("statAds").innerText = onlineAds.length;
-    document.getElementById("adminAdsList").innerHTML = onlineAds.map(a => `
-      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card2);padding:8px 10px;border-radius:10px;margin-bottom:6px;font-size:12px;">
-        <span><b>${a.isAdmin ? '🛡️ ' : ''}${a.title}</b> (${a.price})</span>
-        <button class="btn btn-danger" style="width:auto;padding:4px 8px;" onclick="deleteAd('${a.key}')">Poz</button>
+  function adjustCoins(uid, dir) {
+    const val = Math.abs(parseInt(document.getElementById("amt-" + uid).value, 10) || 0);
+    if (!val) return;
+    usersRef.child(uid).child("coins").transaction(c => Math.max(0, Number(c || 0) + (dir * val)));
+    showToast(dir > 0 ? `✅ +${val} Jeton berildi!` : `✅ -${val} Jeton aýryldy!`);
+  }
+
+  function renderAdminOrders() {
+    const box = document.getElementById("adminOrdersList");
+    if (!allOrders.length) {
+      box.innerHTML = `<p style="color:var(--muted); font-size:12px;">Sargyt ýok.</p>`;
+      return;
+    }
+    box.innerHTML = allOrders.map(o => `
+      <div class="list-item">
+        <div class="row-between" style="margin-bottom:4px;">
+          <b>${o.service}</b>
+          <span class="status-pill ${o.status === 'Tamamlandy' ? 'status-done' : 'status-wait'}">${o.status}</span>
+        </div>
+        <div style="color:var(--muted); font-size:11px; margin-bottom:6px;">👤 ${o.userName} • ${fmtTime(o.ts)}</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-green btn-sm" onclick="setOrderStatus('${o.key}','Tamamlandy')">Tamamlandy</button>
+          <button class="btn btn-danger btn-sm" onclick="ordersRef.child('${o.key}').remove()">Poz</button>
+        </div>
       </div>
     `).join("");
   }
 
-  function deleteAd(key) {
-    adsRef.child(key).remove();
+  function setOrderStatus(key, status) {
+    ordersRef.child(key).update({ status });
   }
 
-  function renderProfileAndCoins() {
-    document.getElementById("coinDisplay").innerText = `🪙 ${localUser.coins} Jeton`;
-    document.getElementById("profName").value = localUser.profile.name;
-    document.getElementById("profUser").value = localUser.profile.user;
-    document.getElementById("profBio").value = localUser.profile.bio;
-    if (localUser.profile.avatar) document.getElementById("profileAvatarImg").src = localUser.profile.avatar;
+  function renderAdminAds() {
+    document.getElementById("adminAdsList").innerHTML = onlineAds.map(a => `
+      <div class="list-item row-between">
+        <span><b>${a.isVip ? '📌 ' : ''}${a.title}</b> (${a.price})</span>
+        <button class="btn btn-danger btn-sm" onclick="adsRef.child('${a.key}').remove()">Poz</button>
+      </div>
+    `).join("");
   }
-
-  if (localUser.loggedIn) {
-    document.getElementById("loginScreen").style.display = "none";
-  }
-  renderProfileAndCoins();
 </script>
 </body>
 </html>
